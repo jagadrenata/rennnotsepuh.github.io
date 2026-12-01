@@ -264,7 +264,7 @@ const WalineComments = ({ path }) => {
   const containerRef = useRef(null);
 
   useEffect(() => {
-    const serverURL =  "https://rennnotsepuhgithubio-waline-65bcvwg6l-lyvoids-projects.vercel.app";
+    const serverURL =  "https://rennnotsepuhgithubio-waline.vercel.app";
 
     if (!containerRef.current || !serverURL) {
       console.error("Waline server URL belum dikonfigurasi.");
