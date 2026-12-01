@@ -2,6 +2,11 @@ import ProjectCard from '../components/ProjectCard'
 import { datas } from '../data'
 import rennHome from '/developer-activity.png'
 import rennAbout from '/about.png'
+import { Link } from 'react-router-dom'
+
+import { useNavigate } from 'react-router-dom'
+import { FaArrowRight, FaRegClock } from 'react-icons/fa'
+import { posts } from '../pages/blog/data'
 
 const HomePage = () => {
   const projects = datas.projects
@@ -72,9 +77,93 @@ const HomePage = () => {
             ))}
           </div>
         </div>
+        {/* Latest Blog */}
+        <LatestBlog />
       </div>
     </div>
   )
 }
+
+
+
+
+
+
+
+const LatestBlog = () => {
+  const navigate = useNavigate()
+
+  // Ambil 3 artikel terbaru
+  const latestPosts = [...posts]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 3)
+
+  return (
+    <section className='latest-blog p-4 lg:mt-36 mt-20' id='latest-blog'>
+      <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between mb-8 gap-3'>
+        <div>
+          <h1 className='text-3xl font-bold text-gray-800'>
+            Latest Blog
+          </h1>
+        </div>
+
+        <button
+          onClick={() => navigate('/blog')}
+          className='flex items-center gap-2 text-teal-600 font-semibold hover:text-teal-700 transition'
+        >
+          Lihat semua artikel <FaArrowRight />
+        </button>
+      </div>
+
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
+        {latestPosts.map((post) => (
+          <article
+            key={post.id}
+            onClick={() => navigate(`/blog/${post.slug}`)}
+            className='group cursor-pointer overflow-hidden rounded-xl bg-white shadow-md hover:shadow-xl transition duration-300'
+          >
+            <div className='overflow-hidden'>
+              <img
+                src={post.image}
+                alt={post.title}
+                className='w-full h-52 object-cover group-hover:scale-105 transition duration-500'
+              />
+            </div>
+
+            <div className='p-5'>
+              <div className='flex items-center gap-3 text-xs text-gray-400 mb-3'>
+                <span className='font-bold text-teal-600'>
+                  {post.category}
+                </span>
+                <span>•</span>
+                <span>{post.date}</span>
+              </div>
+
+              <h2 className='text-lg font-bold text-gray-800 mb-3 group-hover:text-teal-600 transition'>
+                {post.title}
+              </h2>
+
+              <p className='text-sm text-gray-500 leading-6 mb-5 line-clamp-3'>
+                {post.excerpt}
+              </p>
+
+              <div className='flex items-center justify-between'>
+                <span className='flex items-center gap-2 text-xs text-gray-400'>
+                  <FaRegClock />
+                  {post.readTime}
+                </span>
+
+                <span className='flex items-center gap-2 text-sm font-semibold text-teal-600'>
+                  Baca artikel <FaArrowRight />
+                </span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 
 export default HomePage
