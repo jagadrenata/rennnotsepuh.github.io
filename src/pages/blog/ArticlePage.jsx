@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FaArrowLeft, FaClock, FaRegCommentDots } from "react-icons/fa";
 import BlogSidebar from "./components/BlogSidebar";
 import PostCard from "./components/PostCard";
 import { posts } from "./data";
 import { Helmet } from "react-helmet-async";
+import { init } from "@waline/client";
+//import "/waline.css";
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat("id-ID", {
@@ -257,6 +259,52 @@ const ArticleContent = ({ blocks = [], onImageClick }) => (
   </div>
 );
 
+
+const WalineComments = ({ path }) => {
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const serverURL =  "https://rennnotsepuhgithubio-waline-65bcvwg6l-lyvoids-projects.vercel.app";
+
+    if (!containerRef.current || !serverURL) {
+      console.error("Waline server URL belum dikonfigurasi.");
+      return;
+    }
+
+    const waline = init({
+      el: containerRef.current,
+      serverURL,
+      path,
+
+      // Bahasa Indonesia
+      lang: "id",
+
+      // Pengunjung tidak perlu login
+      login: "disable",
+
+      // Hanya meminta nama
+      meta: ["nick"],
+      requiredMeta: ["nick"],
+
+      // Maksimal 1000 karakter
+      wordLimit: 1000,
+
+      // Komentar per halaman
+      pageSize: 10,
+
+      // Urutan komentar terbaru
+      commentSorting: "latest",
+    });
+
+    return () => {
+      waline.destroy();
+    };
+  }, [path]);
+
+  return <div ref={containerRef} />;
+};
+
+
 const ArticlePage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -264,8 +312,6 @@ const ArticlePage = () => {
   // Cari artikel berdasarkan slug pada URL: /blog/:slug
   const post = posts.find((item) => item.slug === slug);
 
-  const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
   const [modalImages, setModalImages] = useState([]);
   const [activeImageIndex, setActiveImageIndex] = useState(null);
 
@@ -304,71 +350,11 @@ const ArticlePage = () => {
   };
 
   const closeImageModal = () => setActiveImageIndex(null);
-  const [commentsByPost, setCommentsByPost] = useState({});
-  const comments = post ? commentsByPost[post.id] || [] : [];
-
-  // Muat komentar sesuai artikel. Setiap artikel memiliki penyimpanan sendiri.
-  useEffect(() => {
-    if (!post) return;
-
-    setCommentsByPost((current) => {
-      if (Object.prototype.hasOwnProperty.call(current, post.id))
-        return current;
-
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(`renn-blog-comments-${post.id}`) || "[]",
-        );
-        return { ...current, [post.id]: Array.isArray(saved) ? saved : [] };
-      } catch {
-        return { ...current, [post.id]: [] };
-      }
-    });
-  }, [post?.id]);
-
-  // Simpan komentar untuk artikel yang sedang dibuka.
-  useEffect(() => {
-    if (!post || !Object.prototype.hasOwnProperty.call(commentsByPost, post.id))
-      return;
-
-    try {
-      localStorage.setItem(
-        `renn-blog-comments-${post.id}`,
-        JSON.stringify(commentsByPost[post.id]),
-      );
-    } catch {
-      // Komentar tetap tampil selama halaman terbuka jika penyimpanan browser tidak tersedia.
-    }
-  }, [commentsByPost, post?.id]);
+  
 
   const openPost = (nextPost) => {
     navigate(`/blog/${nextPost.slug}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleCommentSubmit = (event) => {
-    event.preventDefault();
-    const cleanName = name.trim();
-    const cleanMessage = message.trim();
-    if (!cleanName || !cleanMessage || !post) return;
-
-    const newComment = {
-      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      name: cleanName,
-      message: cleanMessage,
-      date: new Date().toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-    };
-
-    setCommentsByPost((current) => ({
-      ...current,
-      [post.id]: [...(current[post.id] || []), newComment],
-    }));
-    setName("");
-    setMessage("");
   };
 
   // Tampilkan halaman 404 jika slug tidak cocok dengan data artikel.
@@ -537,95 +523,25 @@ const ArticlePage = () => {
               </div>
             </div>
 
-            <section className="border-t border-slate-100 bg-slate-50/70 px-5 py-8 sm:px-10">
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-slate-900">
-                  Diskusi ({comments.length})
-                </h2>
-              </div>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Punya pendapat atau pertanyaan? Tulis komentar di bawah.
-              </p>
+         
+<section className="border-t border-slate-100 bg-slate-50/70 px-5 py-8 sm:px-10">
+  <div className="flex items-center gap-2">
+    <FaRegCommentDots className="text-teal-600" />
+    <h2 className="text-xl font-bold text-slate-900">
+      Diskusi
+    </h2>
+  </div>
 
-              <form
-                onSubmit={handleCommentSubmit}
-                className="mt-6 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
-              >
-                <div>
-                  <label
-                    htmlFor="comment-name"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Nama
-                  </label>
-                  <input
-                    id="comment-name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                    maxLength={60}
-                    placeholder="Nama kamu"
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="comment-message"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    Komentar
-                  </label>
-                  <textarea
-                    id="comment-message"
-                    value={message}
-                    onChange={(event) => setMessage(event.target.value)}
-                    required
-                    maxLength={1000}
-                    rows={4}
-                    placeholder="Tulis komentar..."
-                    className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
-                  />
-                </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-slate-400">
-                    Komentar tersimpan di browser ini.
-                  </p>
-                  <button
-                    type="submit"
-                    className="rounded-full bg-teal-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-teal-700"
-                  >
-                    Kirim komentar
-                  </button>
-                </div>
-              </form>
+  <p className="mt-2 text-sm leading-6 text-slate-500">
+    Punya pendapat atau pertanyaan? Tulis komentar
+    dan mari berdiskusi bersama.
+  </p>
 
-              <div className="mt-6 space-y-4">
-                {comments.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-400">
-                    Belum ada komentar. Jadilah yang pertama berkomentar.
-                  </p>
-                ) : (
-                  comments.map((comment) => (
-                    <div
-                      key={comment.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-slate-800">
-                          {comment.name}
-                        </p>
-                        <time className="text-xs text-slate-400">
-                          {comment.date}
-                        </time>
-                      </div>
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">
-                        {comment.message}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
+  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <WalineComments path={`/blog/${post.slug}`} />
+  </div>
+</section>
+
           </article>
 
           <div className="min-w-0 lg:sticky lg:top-28">
